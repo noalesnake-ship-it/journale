@@ -26,7 +26,7 @@ body{
 button,input,textarea{font-family:inherit;font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
 
 /* ---------- écrans ---------- */
-.screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center}
+.screen{position:fixed;inset:0;overflow-y:auto;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center}
 .screen.actif{display:flex}
 .logo{width:128px;height:128px;image-rendering:pixelated;animation:flotte 3s ease-in-out infinite}
 @keyframes flotte{50%{transform:translateY(-8px)}}
@@ -54,6 +54,8 @@ h2{margin:0;font-size:24px;line-height:1.2;font-weight:400;text-shadow:3px 3px 0
   background:#000;color:#fff;font-size:18px;text-align:center}
 .champ:focus{border-color:#fff}
 .champ::placeholder{color:#666}
+.secret{-webkit-text-security:disc;letter-spacing:6px}
+.secret::placeholder{letter-spacing:6px}
 .code{font-size:40px;letter-spacing:4px;line-height:1.2;padding:14px 22px;border:3px solid #a0a0a0;background:#000;text-shadow:3px 3px 0 #3f3f3f;color:#ffffa0}
 
 /* ---------- livre ---------- */
@@ -93,21 +95,16 @@ h2{margin:0;font-size:24px;line-height:1.2;font-weight:400;text-shadow:3px 3px 0
 <!-- CRÉER -->
 <section class="screen" id="ecran-creer" aria-label="Nouveau journal">
   <h2>Nouveau journal</h2>
-  <p class="sous">Un code à 6 chiffres va être créé pour ton prénom.</p>
+  <p class="sous">Choisis ton prénom et ton code à 6 chiffres. Il faudra les deux pour rouvrir ton journal.</p>
   <label class="lab" for="in-prenom-c">Ton prénom</label>
   <input class="champ" id="in-prenom-c" type="text" maxlength="20" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Prénom">
+  <label class="lab" for="in-code-c">Ton code (6 chiffres)</label>
+  <input class="champ secret" id="in-code-c" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" spellcheck="false" placeholder="000000">
+  <label class="lab" for="in-code-c2">Retape ton code</label>
+  <input class="champ secret" id="in-code-c2" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" spellcheck="false" placeholder="000000">
   <p class="erreur" id="err-creer" role="alert"></p>
-  <button class="btn" id="btn-creer" type="button">Créer</button>
+  <button class="btn" id="btn-creer" type="button">Créer mon livre</button>
   <button class="lien" data-retour type="button">‹ Retour</button>
-</section>
-
-<!-- CODE CRÉÉ -->
-<section class="screen" id="ecran-code" aria-label="Ton code">
-  <h2>Ton code secret</h2>
-  <div class="code" id="code-affiche" aria-live="polite">000 000</div>
-  <p class="sous">Note-le bien. Pour rouvrir ton journal, il faut ton prénom <b>et</b> ce code. Sans lui, tes pages sont perdues.</p>
-  <button class="btn petit" id="btn-copier" type="button">Copier le code</button>
-  <button class="btn" id="btn-ouvrir-livre" type="button">Ouvrir mon livre</button>
 </section>
 
 <!-- REJOINDRE -->
@@ -116,7 +113,7 @@ h2{margin:0;font-size:24px;line-height:1.2;font-weight:400;text-shadow:3px 3px 0
   <label class="lab" for="in-prenom-r">Ton prénom</label>
   <input class="champ" id="in-prenom-r" type="text" maxlength="20" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Prénom">
   <label class="lab" for="in-code-r">Ton code (6 chiffres)</label>
-  <input class="champ" id="in-code-r" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" spellcheck="false" placeholder="000000">
+  <input class="champ secret" id="in-code-r" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" spellcheck="false" placeholder="000000">
   <p class="erreur" id="err-rejoindre" role="alert"></p>
   <button class="btn" id="btn-rejoindre" type="button">Ouvrir</button>
   <button class="lien" data-retour type="button">‹ Retour</button>
@@ -156,7 +153,7 @@ h2{margin:0;font-size:24px;line-height:1.2;font-weight:400;text-shadow:3px 3px 0
   const PBKDF2_ITER = 150000;
   const LOCK_AFTER_MS = 60000;     // verrouillage si l'app reste en arrière-plan
   const enc = new TextEncoder(), dec = new TextDecoder();
-  const ecrans = ["accueil", "creer", "code", "rejoindre", "livre", "ferme"];
+  const ecrans = ["accueil", "creer", "rejoindre", "livre", "ferme"];
   const ta = $("#texte"), mes = $("#mesure"), stage = $("#stage");
 
   /* ---------- état de la session (rien n'est gardé après « Terminé ») ---------- */
@@ -219,12 +216,6 @@ h2{margin:0;font-size:24px;line-height:1.2;font-weight:400;text-shadow:3px 3px 0
       const pages = Array.isArray(d.pages) && d.pages.length ? d.pages.map(String) : [""];
       return { id, key, name: d.n || name, pages, cur: Math.min(Math.max(+d.cur || 0, 0), pages.length - 1) };
     } catch { return null; }
-  }
-
-  function randomCode() {
-    const lim = 4294967296 - (4294967296 % 900000), a = new Uint32Array(1);
-    do { crypto.getRandomValues(a); } while (a[0] >= lim);
-    return String(100000 + (a[0] % 900000));
   }
 
   /* ---------- mise à l'échelle (le livre est dessiné en 360 px puis agrandi) ---------- */
@@ -348,39 +339,40 @@ h2{margin:0;font-size:24px;line-height:1.2;font-weight:400;text-shadow:3px 3px 0
   addEventListener("pagehide", () => { if (S) { commit(); flush(); } });
 
   /* ---------- écrans d'entrée ---------- */
-  $("#btn-aller-creer").addEventListener("click", () => { show("creer"); $("#in-prenom-c").value = ""; $("#in-prenom-c").focus(); });
+  $("#btn-aller-creer").addEventListener("click", () => { show("creer"); ["#in-prenom-c", "#in-code-c", "#in-code-c2"].forEach(x => $(x).value = ""); $("#in-prenom-c").focus(); });
   $("#btn-aller-rejoindre").addEventListener("click", () => { show("rejoindre"); $("#in-prenom-r").value = ""; $("#in-code-r").value = ""; $("#in-prenom-r").focus(); });
   document.querySelectorAll("[data-retour]").forEach(b => b.addEventListener("click", () => show("accueil")));
-  $("#in-code-r").addEventListener("input", e => { e.target.value = e.target.value.replace(/\D/g, "").slice(0, 6); });
+  ["#in-code-r", "#in-code-c", "#in-code-c2"].forEach(sel => $(sel).addEventListener("input", e => { e.target.value = e.target.value.replace(/\D/g, "").slice(0, 6); }));
 
   function busy(btn, on, txt) { btn.disabled = on; if (on) { btn.dataset.t = btn.textContent; btn.textContent = txt; } else btn.textContent = btn.dataset.t || btn.textContent; }
   const cryptoOk = () => !!(window.crypto && crypto.subtle);
 
-  let pending = null, shownCode = "";
+  // codes trop faciles à deviner : 111111, 123456, 654321…
+  function codeFacile(c) {
+    if (/^(\d)\1{5}$/.test(c)) return true;
+    const d = [...c].map(Number);
+    return d.every((x, i) => i === 0 || x - d[i - 1] === 1) || d.every((x, i) => i === 0 || d[i - 1] - x === 1);
+  }
   $("#btn-creer").addEventListener("click", async () => {
     const err = $("#err-creer"), btn = $("#btn-creer");
-    const name = $("#in-prenom-c").value.trim();
+    const name = $("#in-prenom-c").value.trim(), code = $("#in-code-c").value, code2 = $("#in-code-c2").value;
+    err.textContent = "";
     if (!normName(name)) { err.textContent = "Écris ton prénom."; return; }
+    if (code.length !== 6) { err.textContent = "Ton code doit faire 6 chiffres."; return; }
+    if (code !== code2) { err.textContent = "Les deux codes ne sont pas pareils."; return; }
+    if (codeFacile(code)) { err.textContent = "Code trop facile à deviner. Change-le."; return; }
     if (!cryptoOk()) { err.textContent = "Ouvre l'app en https (GitHub Pages)."; return; }
     busy(btn, true, "Création…");
     try {
-      let code, d, tries = 0;
-      do { code = randomCode(); d = await derive(name, code); } while (localStorage.getItem(storeKey(d.id)) && ++tries < 20);
-      S = { id: d.id, key: d.key, name, pages: [""], cur: 0 };
-      await writeNow();                                  // le code est valable tout de suite
-      pending = S; S = null; shownCode = code;
-      $("#code-affiche").textContent = code.slice(0, 3) + " " + code.slice(3);
-      $("#btn-copier").textContent = "Copier le code";
-      show("code");
+      const d = await derive(name, code);
+      if (localStorage.getItem(storeKey(d.id))) { err.textContent = "Ce prénom avec ce code existe déjà. Choisis un autre code, ou rejoins ton journal."; return; }
+      const sess = { id: d.id, key: d.key, name, pages: [""], cur: 0 };
+      S = sess; await writeNow();                          // le code est valable tout de suite
+      S = null; openBook(sess);
     } catch (e) {
       S = null; err.textContent = "Impossible d'enregistrer sur cet appareil.";
-    } finally { busy(btn, false); }
+    } finally { btn.disabled = false; btn.textContent = btn.dataset.t || btn.textContent; }
   });
-  $("#btn-copier").addEventListener("click", async e => {
-    try { await navigator.clipboard.writeText(shownCode); e.target.textContent = "Copié ✔"; }
-    catch { e.target.textContent = "Note-le à la main"; }
-  });
-  $("#btn-ouvrir-livre").addEventListener("click", () => { const s = pending; pending = null; if (s) openBook(s); });
 
   async function rejoindre() {
     const err = $("#err-rejoindre"), btn = $("#btn-rejoindre");
@@ -397,7 +389,7 @@ h2{margin:0;font-size:24px;line-height:1.2;font-weight:400;text-shadow:3px 3px 0
   }
   $("#btn-rejoindre").addEventListener("click", rejoindre);
   ["#in-prenom-r", "#in-code-r"].forEach(s => $(s).addEventListener("keydown", e => { if (e.key === "Enter") rejoindre(); }));
-  $("#in-prenom-c").addEventListener("keydown", e => { if (e.key === "Enter") $("#btn-creer").click(); });
+  $("#in-code-c2").addEventListener("keydown", e => { if (e.key === "Enter") $("#btn-creer").click(); });
 
   fit(true);
   if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});

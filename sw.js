@@ -1,6 +1,6 @@
 // Service worker : l'app s'ouvre aussi sans réseau.
 // Quand tu modifies un fichier, change le numéro de version ci-dessous.
-const VERSION = "journal-v2";
+const VERSION = "journal-v3";
 const FILES = [
   "./", "index.html", "manifest.json", "Monocraft.ttf",
   "livre.png", "bouton.png", "fleche-g.png", "fleche-d.png", "livre-item.png",
